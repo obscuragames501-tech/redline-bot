@@ -1,43 +1,156 @@
-import discord
-from discord.ext import commands
-import os
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Crime City | Proje Yönetim Paneli</title>
+    <style>
+        body { background-color: #1f1f1f; color: #ffffff; font-family: 'Segoe UI', sans-serif; padding: 20px; line-height: 1.6; }
+        .header { text-align: center; border-bottom: 3px solid #ffb300; padding-bottom: 20px; margin-bottom: 30px; }
+        h1 { color: #ffb300; margin-bottom: 5px; }
+        .category { background: #2a2a2a; padding: 20px; border-radius: 12px; margin-bottom: 25px; border-left: 5px solid #ffb300; }
+        .category h2 { color: #ffb300; margin-top: 0; font-size: 1.4rem; text-transform: uppercase; }
+        .task-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; }
+        .task-card { background: #333; padding: 15px; border-radius: 8px; display: flex; align-items: flex-start; transition: 0.3s; }
+        .task-card:hover { background: #3d3d3d; transform: translateY(-2px); }
+        input[type="checkbox"] { transform: scale(1.5); margin-right: 15px; margin-top: 5px; cursor: pointer; accent-color: #ffb300; }
+        .content b { display: block; font-size: 1.1rem; color: #fff; }
+        .content p { margin: 5px 0; font-size: 0.9rem; color: #ccc; }
+        .note { font-size: 0.8rem; color: #ffb300; font-style: italic; display: block; margin-top: 5px; border-top: 1px solid #444; padding-top: 5px; }
+        #save-btn { position: fixed; bottom: 30px; right: 30px; background: #ffb300; color: #1f1f1f; border: none; padding: 15px 40px; border-radius: 50px; font-weight: bold; font-size: 1.1rem; cursor: pointer; box-shadow: 0 10px 20px rgba(0,0,0,0.5); transition: 0.3s; }
+        #save-btn:hover { transform: scale(1.05); background: #ffa000; }
+        .stats { font-size: 0.9rem; color: #ffb300; }
+    </style>
+</head>
+<body>
 
-# Ayarlar (Buraya kendi bilgilerini yaz)
-TOKEN = 'BOT_TOKENIN'
-WEBHOOK_ID = 1461902485987004468 
-ROL_ID = 1234567890 # Member rol ID
+<div class="header">
+    <h1>CRIME CITY: DEVELOPMENT TRACKER</h1>
+    <p class="stats">Toplam 60 Sistem | Durum: <span id="progress-text">0/60</span> Tamamlandı</p>
+</div>
 
-intents = discord.Intents.all()
-bot = commands.Bot(command_prefix="!", intents=intents)
+<div id="roadmap"></div>
 
-@bot.event
-async def on_ready():
-    print(f'✅ {bot.user} aktif!')
+<button id="save-btn" onclick="saveData()">İLERLEMEYİ KAYDET</button>
 
-@bot.event
-async def on_message(message):
-    if message.webhook_id == WEBHOOK_ID:
-        view = OnayRedView(message)
-        await message.edit(view=view)
-    await bot.process_commands(message)
+<script>
+const data = [
+    { cat: "A. Başlangıç & Hırsızlık (Yankesicilik)", items: [
+        { id: 1, t: "Yankesicilik (Pickpocket)", d: "NPC arkasından E ile çalma.", n: "Stealth sistemiyle çarpan eklenecek." },
+        { id: 2, t: "NPC Panik Y.Z", d: "Soyulan NPC'nin polise kaçması.", n: "PathfindingService kullanılacak." },
+        { id: 3, t: "Eşya Nadirliği", d: "Cüzdan, saat vb. şans tablosu.", n: "ModuleScript ile oranları ayarla." },
+        { id: 4, t: "Stamina Sistemi", d: "Koşma ve eylem enerjisi.", n: "Skill Tree ile geliştirilebilir." },
+        { id: 5, t: "Envanter Ağırlığı", d: "Eşya arttıkça yavaşlama.", n: "WalkSpeed düşürme scripti." },
+        { id: 6, t: "Polis Yıldız Sistemi", d: "Suç işledikçe artan aranma seviyesi.", n: "Global bir NumberValue üzerinden yönet." },
+        { id: 7, t: "Polis Görüş Konisi", d: "Polislerin görüş alanı (Raycast).", n: "VFX ile kırmızı ışık hüzmesi." },
+        { id: 8, t: "Saklanma Mekaniği", d: "Çöp kovası vb. saklanma alanları.", n: "Yıldız düşme hızını %50 artırır." },
+        { id: 9, t: "Kıyafet Değiştirme", d: "Polisi atlatmak için kılık değiştirme.", n: "CharacterAppearance manipülasyonu." },
+        { id: 10, t: "Rehinci (Pawn Shop)", d: "Çalınan malları nakite çevirme.", n: "Ekonomi scriptine veri gönderir." }
+    ]},
+    { cat: "B. Ev Hırsızlığı & Orta Seviye", items: [
+        { id: 11, t: "Lockpick Mini-Game", d: "Kilit açma arayüzü.", n: "Zamanlama tabanlı GUI." },
+        { id: 12, t: "Cam Kırma Sistemi", d: "Sesli ve hızlı giriş.", n: "SoundService alarm tetikleyecek." },
+        { id: 13, t: "Değerli Eşya Belirleme", d: "Ev içi eşya etkileşimi.", n: "SelectionBox parlaması." },
+        { id: 14, t: "Sessizlik Barı", d: "Ev içi gürültü takibi.", n: "Gürültü > Limit = Ev sahibi uyanır." },
+        { id: 15, t: "Güvenlik Kameraları", d: "Dönen sensörlü kameralar.", n: "Tespit anında 2 yıldız verir." },
+        { id: 16, t: "Lazer Alarm", d: "Görünmez dokunma sensörü.", n: "Touched eventi ile alarm çalar." },
+        { id: 17, t: "Kaçış Aracı (Van)", d: "Büyük eşyaları yükleme.", n: "CFrame ile araç içine ışınlama." },
+        { id: 18, t: "Giriş Kartı (Keycard)", d: "Lüks villalar için kart zorunluluğu.", n: "Inventory kontrolü." },
+        { id: 19, t: "Köpek Yapay Zekası", d: "Saldırgan ev koruması.", n: "Magnitude kontrolü ile saldırı." },
+        { id: 20, t: "Gece/Gündüz Döngüsü", d: "Işık ve suç zorluğu dengesi.", n: "Lighting.ClockTime bağlantısı." }
+    ]},
+    { cat: "C. Suç İmparatorluğu (Karavandan Plazaya)", items: [
+        { id: 21, t: "Base Geliştirme", d: "Mülk seviye atlatma.", n: "Her seviyede yeni modeller yüklenir." },
+        { id: 22, t: "Mobilya Satın Alma", d: "Üs özelleştirme.", n: "Placement System gerektirir." },
+        { id: 23, t: "Kasa (Safe) Sistemi", d: "Güvenli para deposu.", n: "Ölünce bu paradan gitmez." },
+        { id: 24, t: "NPC İşe Alma", d: "Suç ortağı kiralama.", n: "Dialogue System ile etkileşim." },
+        { id: 25, t: "NPC Görevlendirme", d: "Çalışanlara iş verme.", n: "Pasif gelir çarpanı sağlar." },
+        { id: 26, t: "Pasif Gelir", d: "Otomatik kazanç.", n: "Dakikalık döngü (while wait)." },
+        { id: 27, t: "Legal Şirketler", d: "Kara para aklama.", n: "Para temizleme yüzdesi sistemi." },
+        { id: 28, t: "Ofis Bilgisayarı", d: "Ana yönetim terminali.", n: "SurfaceGui ile dokunmatik ekran." },
+        { id: 29, t: "Hiyerarşi Sistemi", d: "Ünvan kazanma.", n: "Level bazlı 'Title' sistemi." },
+        { id: 30, t: "Minimap", d: "Şehir haritası.", n: "ViewportFrame kullanımı." }
+    ]},
+    { cat: "D. Ekipman & Progress", items: [
+        { id: 31, t: "Black Market", d: "Gizli ekipman dükkanı.", n: "Sadece gece açılan gizli oda." },
+        { id: 32, t: "Termal Gözlük", d: "Duvar arkası görüş.", n: "Highlight efekti açar." },
+        { id: 33, t: "Jammer (Sinyal Kesici)", d: "Kameraları devre dışı bırakma.", n: "Scriptleri 30sn Disable yapar." },
+        { id: 34, t: "Drone Sistemi", d: "Uzaktan dikizleme.", n: "Kamera manipülasyonu." },
+        { id: 35, t: "Gelişmiş Matkap", d: "Kasa açma hızı.", n: "Mini-game zorluğunu düşürür." },
+        { id: 36, t: "Skill Tree", d: "Yetenek geliştirme.", n: "DataStore'a bağlı yetenekler." },
+        { id: 37, t: "Leveling", d: "XP sistemi.", n: "Her suçta XP kazandırır." },
+        { id: 38, t: "Ün (Reputation)", d: "Saygınlık puanı.", n: "Dükkan indirimlerini etkiler." },
+        { id: 39, t: "Hacker Tableti", d: "ATM Hackleme.", n: "Sayı dizisi mini-oyunu." },
+        { id: 40, t: "Kaçış Planı", d: "Anında rüşvetle kurtulma.", n: "Para karşılığı yıldız silme." }
+    ]},
+    { cat: "E. Sosyal & Etkileşim (12 Oyuncu)", items: [
+        { id: 41, t: "Leaderboard", d: "Sıralama tablosu.", n: "OrderedDataStore kullan." },
+        { id: 42, t: "Takas Sistemi", d: "Eşya ticareti.", n: "İki taraflı onay paneli." },
+        { id: 43, t: "Suç Chat", d: "Gizli telsiz kanalı.", n: "TextChatService kanalı." },
+        { id: 44, t: "Ortak Soygun", d: "2+ oyuncu gereksinimi.", n: "Aynı anda buton tetikleme." },
+        { id: 45, t: "Polis Modu", d: "Polis olarak oynama.", n: "Takım değiştirme sistemi." },
+        { id: 46, t: "Bounty (Kelle Ödülü)", d: "Suçlu avı.", n: "BillboardGui kafa üstü yazı." },
+        { id: 47, t: "Safe Zone", d: "Güvenli bölge.", n: "ForceField veya GodMode alanı." },
+        { id: 48, t: "Araç Modifiye", d: "Hız ve zırh.", n: "VehicleSeat ayarları." },
+        { id: 49, t: "Skin Mağazası", d: "Görsel özelleştirme.", n: "Roblox Avatar mağazası." },
+        { id: 50, t: "Emote Sistemi", d: "Kutlama hareketleri.", n: "AnimationController." }
+    ]},
+    { cat: "F. Teknik & Ekonomi", items: [
+        { id: 51, t: "DataStore", d: "Tüm veriyi kaydetme.", n: "Kritik: Level, Para, Üs verileri." },
+        { id: 52, t: "Anti-Cheat", d: "Hile engelleme.", n: "Mesafe ve hız kontrolleri." },
+        { id: 53, t: "Daily Reward", d: "Günlük hediye.", n: "os.time() kontrolü." },
+        { id: 54, t: "Gamepass Dükkanı", d: "Robuxlu satışlar.", n: "MarketplaceService." },
+        { id: 55, t: "Tutorial (Eğitim)", d: "İlk görev akışı.", n: "Adım adım ok işaretleri." },
+        { id: 56, t: "Dinamik Ekonomi", d: "Borsa mantığı.", n: "GlobalDataStore verisi." },
+        { id: 57, t: "Sound Effects", d: "Tüm sesler.", n: "Ambiyans ve aksiyon sesleri." },
+        { id: 58, t: "UI/UX", d: "Modern amber tasarım.", n: "TweenService animasyonları." },
+        { id: 59, t: "VFX", d: "Görsel efektler.", n: "ParticleEmitter ve Işıklar." },
+        { id: 60, t: "Global Duyurular", d: "Sunucu mesajları.", n: "ChatService duyurusu." }
+    ]}
+];
 
-class OnayRedView(discord.ui.View):
-    def __init__(self, original_msg):
-        super().__init__(timeout=None)
-        self.original_msg = original_msg
+const container = document.getElementById('roadmap');
+data.forEach(group => {
+    let html = `<div class="category"><h2>${group.cat}</h2><div class="task-grid">`;
+    group.items.forEach(item => {
+        html += `
+            <div class="task-card">
+                <input type="checkbox" id="task-${item.id}" onchange="updateProgress()">
+                <div class="content">
+                    <b>${item.id}. ${item.t}</b>
+                    <p>${item.d}</p>
+                    <span class="note">📌 Dipnot: ${item.n}</span>
+                </div>
+            </div>`;
+    });
+    html += `</div></div>`;
+    container.innerHTML += html;
+});
 
-    @discord.ui.button(label="ONAYLA", style=discord.ButtonStyle.success)
-    async def onay_callback(self, interaction, button):
-        user_id_str = self.original_msg.embeds[0].fields[0].value
-        user_id = int(''.join(filter(str.isdigit, user_id_str)))
-        member = await interaction.guild.fetch_member(user_id)
-        role = interaction.guild.get_role(ROL_ID)
-        await member.add_roles(role)
-        await interaction.response.send_message(f"✅ Onaylandı!", ephemeral=False)
-        await self.original_msg.edit(view=None)
+function updateProgress() {
+    const total = document.querySelectorAll('input[type="checkbox"]').length;
+    const checked = document.querySelectorAll('input[type="checkbox"]:checked').length;
+    document.getElementById('progress-text').innerText = `${checked}/${total}`;
+}
 
-    @discord.ui.button(label="REDDET", style=discord.ButtonStyle.danger)
-    async def red_callback(self, interaction, button):
-        await self.original_msg.delete()
+function saveData() {
+    const status = {};
+    document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        status[cb.id] = cb.checked;
+    });
+    localStorage.setItem('crimeCityDevData', JSON.stringify(status));
+    alert('İlerleme tarayıcınıza kaydedildi! Sayfayı kapatsanız da silinmeyecek.');
+}
 
-bot.run(TOKEN)
+window.onload = () => {
+    const saved = JSON.parse(localStorage.getItem('crimeCityDevData'));
+    if (saved) {
+        Object.keys(saved).forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.checked = saved[id];
+        });
+    }
+    updateProgress();
+};
+</script>
+</body>
+</html>
